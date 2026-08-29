@@ -1,0 +1,2072 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>拼图游戏 - 认识四连方</title>
+<link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg-primary: #FFF8E7;
+  --bg-card: #FFFFFF;
+  --blue-primary: #4A90D9;
+  --blue-dark: #2C5F8A;
+  --blue-light: #B8D4F0;
+  --pink-light: #FFB6C1;
+  --pink-accent: #FF8FA3;
+  --yellow-accent: #FFD700;
+  --yellow-light: #FFF3C4;
+  --green-success: #4CAF50;
+  --red-error: #E74C3C;
+  --orange-warm: #FF9800;
+  --text-primary: #333333;
+  --text-secondary: #666666;
+  --text-light: #999999;
+  --shadow-soft: 0 4px 16px rgba(0,0,0,0.08);
+  --shadow-medium: 0 6px 24px rgba(0,0,0,0.12);
+  --shadow-strong: 0 8px 32px rgba(0,0,0,0.16);
+  --radius-card: 16px;
+  --radius-btn: 12px;
+  --radius-block: 4px;
+  --grid-size: 64px;
+  --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+  font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  line-height: 1.6;
+}
+
+h1, h2, h3 { font-family: "ZCOOL KuaiLe", "Microsoft YaHei", sans-serif; }
+
+/* ===== HORIZONTAL SWIPE CONTAINER ===== */
+.app-container {
+  width: 100%; height: 100vh;
+  display: flex; flex-direction: column;
+}
+
+.slides-wrapper {
+  flex: 1; overflow: hidden; position: relative;
+}
+
+.slides-track {
+  display: flex;
+  height: 100%;
+  transition: transform 0.5s cubic-bezier(0.25, 0.8, 0.25, 1);
+  will-change: transform;
+}
+
+.slide {
+  min-width: 100%; height: 100%;
+  overflow-y: auto; overflow-x: hidden;
+  padding: 72px 24px 80px;
+  display: flex; flex-direction: column; align-items: center;
+  scrollbar-width: thin;
+  scrollbar-color: var(--blue-light) transparent;
+}
+.slide::-webkit-scrollbar { width: 6px; }
+.slide::-webkit-scrollbar-track { background: transparent; }
+.slide::-webkit-scrollbar-thumb { background: var(--blue-light); border-radius: 3px; }
+
+/* ===== NAV BAR (BOTTOM) ===== */
+.nav-bar {
+  display: flex; align-items: center; justify-content: center;
+  padding: 10px 24px; gap: 6px;
+  background: rgba(255,255,255,0.95);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 -2px 12px rgba(0,0,0,0.06);
+  position: relative; z-index: 100;
+  flex-shrink: 0;
+}
+.nav-bar .nav-title {
+  font-family: "ZCOOL KuaiLe", sans-serif;
+  font-size: 16px; color: var(--blue-primary); margin-right: 16px;
+}
+.nav-btn {
+  padding: 6px 16px; border: 2px solid var(--blue-light);
+  background: white; border-radius: 20px; cursor: pointer;
+  font-size: 13px; color: var(--blue-dark); transition: var(--transition-smooth);
+  font-family: "Microsoft YaHei", sans-serif; white-space: nowrap;
+}
+.nav-btn:hover, .nav-btn.active {
+  background: var(--blue-primary); color: white; border-color: var(--blue-primary);
+  transform: translateY(-1px);
+}
+
+/* ===== PAGE DOTS ===== */
+.page-dots {
+  position: fixed; top: 12px; left: 50%; transform: translateX(-50%);
+  display: flex; gap: 8px; z-index: 200;
+  padding: 6px 16px; border-radius: 20px;
+  background: rgba(255,255,255,0.85);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+.page-dot {
+  width: 10px; height: 10px; border-radius: 50%;
+  background: #ddd; cursor: pointer;
+  transition: var(--transition-smooth);
+}
+.page-dot.active {
+  background: var(--blue-primary);
+  transform: scale(1.3);
+}
+.page-dot:hover { background: var(--blue-light); }
+
+/* ===== ARROW BUTTONS ===== */
+.arrow-btn {
+  position: fixed; top: 50%; z-index: 150;
+  width: 44px; height: 44px; border-radius: 50%;
+  background: rgba(255,255,255,0.9); border: 2px solid var(--blue-light);
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  font-size: 20px; color: var(--blue-primary);
+  transition: var(--transition-smooth);
+  box-shadow: 0 2px 12px rgba(0,0,0,0.1);
+  backdrop-filter: blur(4px);
+}
+.arrow-btn:hover { background: var(--blue-primary); color: white; border-color: var(--blue-primary); }
+.arrow-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+.arrow-btn:disabled:hover { background: rgba(255,255,255,0.9); color: var(--blue-primary); border-color: var(--blue-light); }
+.arrow-left { left: 12px; transform: translateY(-50%); }
+.arrow-right { right: 12px; transform: translateY(-50%); }
+
+/* ===== PROGRESS INDICATOR ===== */
+.progress-strip {
+  position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 250;
+  background: #eee;
+}
+.progress-fill {
+  height: 100%; background: linear-gradient(90deg, var(--blue-primary), var(--pink-accent));
+  transition: width 0.4s ease;
+}
+
+/* ===== CARDS ===== */
+.card {
+  background: var(--bg-card); border-radius: var(--radius-card);
+  box-shadow: var(--shadow-soft); padding: 24px;
+  transition: var(--transition-smooth);
+}
+.card:hover { box-shadow: var(--shadow-medium); transform: translateY(-2px); }
+
+/* ===== BUTTONS ===== */
+.btn-primary {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 12px 32px; background: var(--blue-primary);
+  color: white; border: none; border-radius: var(--radius-btn);
+  font-size: 18px; cursor: pointer; font-family: "ZCOOL KuaiLe", sans-serif;
+  transition: var(--transition-smooth); box-shadow: 0 4px 12px rgba(74,144,217,0.3);
+}
+.btn-primary:hover { background: var(--blue-dark); transform: translateY(-2px); box-shadow: 0 6px 20px rgba(74,144,217,0.4); }
+.btn-primary:active { transform: translateY(0); }
+
+.btn-secondary {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 10px 24px; background: white; color: var(--blue-primary);
+  border: 2px solid var(--blue-primary); border-radius: var(--radius-btn);
+  font-size: 16px; cursor: pointer; font-family: "Microsoft YaHei", sans-serif;
+  transition: var(--transition-smooth);
+}
+.btn-secondary:hover { background: var(--blue-light); color: white; }
+
+.btn-next {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 12px 36px; background: linear-gradient(135deg, var(--blue-primary), var(--pink-accent));
+  color: white; border: none; border-radius: var(--radius-btn);
+  font-size: 18px; cursor: pointer; font-family: "ZCOOL KuaiLe", sans-serif;
+  transition: var(--transition-smooth); box-shadow: 0 4px 16px rgba(74,144,217,0.35);
+}
+.btn-next:hover { transform: translateY(-2px) scale(1.02); box-shadow: 0 6px 24px rgba(74,144,217,0.45); }
+
+/* ===== BLOCK ===== */
+.block {
+  width: var(--grid-size); height: var(--grid-size);
+  border-radius: var(--radius-block);
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  cursor: pointer; position: relative;
+  box-shadow: inset 0 -3px 0 rgba(0,0,0,0.15), 0 2px 8px rgba(0,0,0,0.1);
+}
+.block:hover { transform: scale(1.05); filter: brightness(1.08); }
+.block.correct { box-shadow: 0 0 0 3px var(--green-success), 0 2px 8px rgba(0,0,0,0.1); }
+.block.error { animation: blockShake 0.5s ease; }
+
+@keyframes blockShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
+/* ===== DECORATIVE ===== */
+.deco-circle { position: absolute; border-radius: 50%; opacity: 0.12; pointer-events: none; }
+.deco-star {
+  position: absolute; font-size: 24px; opacity: 0.15; pointer-events: none;
+  animation: twinkle 3s ease-in-out infinite;
+}
+@keyframes twinkle { 0%, 100% { opacity: 0.15; transform: scale(1); } 50% { opacity: 0.3; transform: scale(1.2); } }
+
+/* ===== ANIMATIONS ===== */
+@keyframes fadeInUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes bounceIn { 0% { transform: scale(0.3); opacity: 0; } 50% { transform: scale(1.08); } 70% { transform: scale(0.95); } 100% { transform: scale(1); opacity: 1; } }
+@keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+
+.animate-fade-in-up { animation: fadeInUp 0.6s ease forwards; }
+.animate-fade-in { animation: fadeIn 0.6s ease forwards; }
+.animate-bounce-in { animation: bounceIn 0.5s ease forwards; }
+.animate-float { animation: float 3s ease-in-out infinite; }
+
+/* ===== SLIDE ANIMATIONS ===== */
+.slide-content { max-width: 960px; width: 100%; margin: 0 auto; }
+.slide-enter-from-right .slide-content { animation: slideFromRight 0.5s ease; }
+.slide-enter-from-left .slide-content { animation: slideFromLeft 0.5s ease; }
+@keyframes slideFromRight { from { opacity: 0; transform: translateX(60px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes slideFromLeft { from { opacity: 0; transform: translateX(-60px); } to { opacity: 1; transform: translateX(0); } }
+
+/* ===== MODULE TITLES ===== */
+.module-title {
+  font-size: 28px; color: var(--blue-dark); margin-bottom: 8px;
+  text-align: center;
+}
+.module-subtitle {
+  font-size: 15px; color: var(--text-secondary); margin-bottom: 24px;
+  text-align: center;
+}
+
+/* ===== MODULE 1: INTRO ===== */
+.slide-intro { justify-content: center; text-align: center; position: relative; overflow: hidden; }
+.slide-intro .bg-deco { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.intro-logo {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 100px; height: 100px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--blue-primary), var(--blue-dark));
+  box-shadow: 0 8px 32px rgba(74,144,217,0.3);
+  margin-bottom: 20px;
+}
+.intro-logo .logo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; width: 48px; height: 48px; }
+.intro-logo .logo-cell { background: white; border-radius: 3px; }
+.intro-logo .logo-cell:nth-child(2) { opacity: 0.4; }
+.intro-logo .logo-cell:nth-child(3) { opacity: 0.7; }
+
+.intro-title {
+  font-size: 48px; color: var(--blue-dark); margin-bottom: 8px;
+  background: linear-gradient(135deg, var(--blue-primary), var(--pink-accent));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+}
+.intro-desc { font-size: 17px; color: var(--text-secondary); margin-bottom: 32px; max-width: 480px; margin-left: auto; margin-right: auto; }
+
+.goals-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 32px; }
+.goal-card {
+  background: white; border-radius: var(--radius-card);
+  padding: 20px 16px; box-shadow: var(--shadow-soft);
+  text-align: center; transition: var(--transition-smooth);
+}
+.goal-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-medium); }
+.goal-icon { font-size: 36px; margin-bottom: 8px; display: block; }
+.goal-text { font-size: 14px; color: var(--text-secondary); line-height: 1.5; }
+
+/* ===== MODULE 2: RULES ===== */
+.rules-container {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 24px;
+  margin-bottom: 24px;
+}
+.rule-demo {
+  background: white; border-radius: var(--radius-card);
+  padding: 24px; box-shadow: var(--shadow-soft);
+  text-align: center; position: relative; overflow: hidden;
+  min-height: 200px; display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+}
+.rule-demo.correct-demo { border: 3px solid var(--green-success); }
+.rule-demo.wrong-demo { border: 3px solid var(--red-error); }
+.rule-label {
+  position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+  padding: 4px 16px; border-radius: 12px; font-size: 14px; font-weight: bold;
+}
+.correct-demo .rule-label { background: #E8F5E9; color: var(--green-success); }
+.wrong-demo .rule-label { background: #FFEBEE; color: var(--red-error); }
+.rule-blocks { display: flex; gap: 0; align-items: center; margin: 16px 0; }
+.rule-block {
+  width: 60px; height: 60px; border-radius: var(--radius-block);
+  box-shadow: inset 0 -3px 0 rgba(0,0,0,0.15), 0 2px 8px rgba(0,0,0,0.1);
+}
+.rule-result { font-size: 32px; margin-top: 12px; }
+
+.rule-question {
+  background: white; border-radius: var(--radius-card);
+  padding: 20px 28px; box-shadow: var(--shadow-soft);
+  font-size: 17px; color: var(--text-primary); text-align: center;
+  border-left: 4px solid var(--yellow-accent);
+}
+.rule-question strong { color: var(--blue-primary); }
+
+/* ===== MODULE 3: EXPLORE ===== */
+.explore-layout {
+  display: grid; grid-template-columns: 1fr 240px; gap: 20px;
+  align-items: start;
+}
+.explore-main { min-width: 0; }
+.explore-sidebar { position: sticky; top: 80px; }
+
+.explore-toolbar {
+  display: flex; align-items: center; gap: 12px;
+  margin-bottom: 12px; flex-wrap: wrap;
+}
+.toolbar-block {
+  width: 44px; height: 44px; border-radius: var(--radius-block); cursor: grab;
+  box-shadow: inset 0 -2px 0 rgba(0,0,0,0.15), 0 2px 6px rgba(0,0,0,0.1);
+  transition: var(--transition-smooth);
+}
+.toolbar-block:hover { transform: scale(1.1); }
+.toolbar-block.dragging { opacity: 0.5; cursor: grabbing; }
+.toolbar-block.used { opacity: 0.3; cursor: not-allowed; pointer-events: none; }
+
+.explore-grid-wrapper {
+  background: white; border-radius: var(--radius-card);
+  padding: 20px; box-shadow: var(--shadow-soft);
+  margin-bottom: 12px;
+}
+.explore-grid {
+  display: grid;
+  grid-template-columns: repeat(5, var(--grid-size));
+  grid-template-rows: repeat(4, var(--grid-size));
+  gap: 0; width: fit-content; margin: 0 auto;
+  background: repeating-linear-gradient(90deg, #e0e0e0 0px, #e0e0e0 1px, transparent 1px, transparent var(--grid-size)),
+              repeating-linear-gradient(0deg, #e0e0e0 0px, #e0e0e0 1px, transparent 1px, transparent var(--grid-size));
+  background-size: var(--grid-size) var(--grid-size);
+  padding: 2px;
+}
+.grid-cell {
+  width: var(--grid-size); height: var(--grid-size);
+  position: relative; transition: var(--transition-smooth);
+}
+.grid-cell.highlight {
+  background: rgba(74,144,217,0.15);
+  border: 2px dashed var(--blue-primary);
+  border-radius: var(--radius-block);
+}
+.grid-cell .placed-block {
+  width: 100%; height: 100%;
+  border-radius: var(--radius-block);
+  box-shadow: inset 0 -3px 0 rgba(0,0,0,0.15), 0 2px 8px rgba(0,0,0,0.1);
+  animation: bounceIn 0.3s ease; cursor: pointer;
+}
+.explore-actions { display: flex; gap: 12px; justify-content: center; }
+
+.discovery-panel {
+  background: white; border-radius: var(--radius-card);
+  padding: 16px; box-shadow: var(--shadow-soft);
+}
+.discovery-title {
+  font-size: 15px; font-weight: bold; color: var(--blue-dark);
+  margin-bottom: 10px; text-align: center;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.discovery-count {
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--blue-primary); color: white; border-radius: 12px;
+  width: 24px; height: 24px; font-size: 13px;
+}
+.discovery-slots { display: flex; flex-direction: column; gap: 10px; }
+.discovery-slot {
+  height: 64px; border: 2px dashed #ddd; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; color: var(--text-light);
+  transition: var(--transition-smooth); position: relative;
+}
+.discovery-slot.found { border: 2px solid var(--green-success); background: #F1F8E9; }
+.discovery-slot .slot-preview { display: flex; flex-wrap: wrap; gap: 2px; }
+.discovery-slot .slot-name { position: absolute; bottom: -18px; font-size: 11px; color: var(--text-secondary); }
+
+/* ===== CELEBRATION ===== */
+.celebration-overlay {
+  position: fixed; inset: 0; z-index: 2000;
+  background: rgba(0,0,0,0.5);
+  display: none; align-items: center; justify-content: center;
+}
+.celebration-overlay.show { display: flex; }
+.celebration-box {
+  background: white; border-radius: 24px; padding: 40px 48px;
+  text-align: center; box-shadow: var(--shadow-strong);
+  animation: bounceIn 0.6s ease; position: relative; overflow: hidden;
+}
+.celebration-box h2 { font-size: 28px; color: var(--blue-primary); margin-bottom: 12px; }
+.celebration-box p { font-size: 16px; color: var(--text-secondary); margin-bottom: 24px; }
+.celebration-canvas { position: fixed; inset: 0; pointer-events: none; z-index: 2001; }
+
+/* ===== MODULE 4: KNOWLEDGE CARDS ===== */
+.tetromino-grid {
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px;
+  max-width: 720px; margin: 0 auto;
+}
+.tetromino-card {
+  background: white; border-radius: var(--radius-card);
+  padding: 16px; box-shadow: var(--shadow-soft);
+  text-align: center; cursor: pointer;
+  transition: var(--transition-smooth); position: relative; overflow: hidden;
+}
+.tetromino-card:hover { transform: translateY(-4px) scale(1.02); box-shadow: var(--shadow-medium); }
+.tetromino-card .t-name { font-family: "ZCOOL KuaiLe", sans-serif; font-size: 16px; color: var(--blue-dark); margin-top: 10px; margin-bottom: 4px; }
+.tetromino-card .t-desc { font-size: 12px; color: var(--text-light); }
+.tetromino-preview { display: flex; justify-content: center; margin: 6px 0; min-height: 72px; align-items: center; }
+.t-preview-grid { display: inline-grid; gap: 2px; }
+.t-preview-cell { width: 26px; height: 26px; border-radius: 3px; box-shadow: inset 0 -2px 0 rgba(0,0,0,0.12); }
+.t-preview-empty { width: 26px; height: 26px; }
+.rotate-hint {
+  position: absolute; top: 6px; right: 6px;
+  background: var(--yellow-light); color: var(--orange-warm);
+  border-radius: 8px; padding: 2px 8px; font-size: 11px;
+  opacity: 0; transition: opacity 0.3s;
+}
+.tetromino-card:hover .rotate-hint { opacity: 1; }
+
+.cards-summary {
+  margin-top: 24px; text-align: center;
+  background: linear-gradient(135deg, var(--blue-light), #E3F2FD);
+  border-radius: var(--radius-card); padding: 16px 28px;
+  font-size: 16px; color: var(--blue-dark); max-width: 560px;
+  box-shadow: var(--shadow-soft); margin-left: auto; margin-right: auto;
+}
+.cards-summary strong { color: var(--blue-primary); }
+
+/* ===== MODULE 5: CHALLENGE ===== */
+.challenge-tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+.challenge-tab {
+  padding: 6px 16px; border: 2px solid #ddd;
+  background: white; border-radius: var(--radius-btn);
+  cursor: pointer; font-size: 13px; transition: var(--transition-smooth);
+  font-family: "Microsoft YaHei", sans-serif;
+}
+.challenge-tab.active { background: var(--blue-primary); color: white; border-color: var(--blue-primary); }
+.challenge-tab.locked { opacity: 0.5; cursor: not-allowed; }
+.challenge-tab.completed { border-color: var(--green-success); color: var(--green-success); }
+
+.challenge-panel {
+  background: white; border-radius: var(--radius-card);
+  padding: 16px; box-shadow: var(--shadow-soft);
+}
+.challenge-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.challenge-header h3 { font-size: 16px; color: var(--blue-dark); }
+.challenge-desc { font-size: 13px; color: var(--text-secondary); margin-bottom: 12px; }
+
+.challenge-workspace { display: flex; gap: 16px; align-items: start; }
+
+.challenge-palette {
+  display: flex; flex-direction: column; gap: 8px; min-width: 100px; flex-shrink: 0;
+}
+.ch-palette-item {
+  display: flex; align-items: center; gap: 6px;
+  padding: 8px; border: 2px solid #eee; border-radius: 8px;
+  cursor: grab; transition: var(--transition-smooth); background: #FAFAFA;
+  user-select: none; -webkit-user-select: none;
+}
+.ch-palette-item:hover { border-color: var(--blue-primary); background: var(--blue-light); }
+.ch-palette-item.dragging { opacity: 0.4; }
+.ch-palette-item .ch-mini-grid { display: inline-grid; gap: 1px; }
+.ch-palette-item .ch-mini-cell { width: 14px; height: 14px; border-radius: 2px; box-shadow: inset 0 -1px 0 rgba(0,0,0,0.1); }
+.ch-palette-item .ch-mini-empty { width: 14px; height: 14px; }
+.ch-palette-item .ch-label { font-size: 11px; color: var(--text-secondary); white-space: nowrap; }
+.ch-palette-item .ch-pair-wrap { display: flex; align-items: center; gap: 0; }
+.ch-palette-item .ch-pair-divider { width: 1px; height: 36px; border-left: 2px dashed #aaa; margin: 0 3px; }
+
+.challenge-board-wrapper { flex: 1; overflow: auto; text-align: center; }
+.challenge-board {
+  display: inline-grid; gap: 1px; background: #d0d0d0;
+  border: 3px solid #2979ff; border-radius: 6px;
+  padding: 0; position: relative;
+}
+.ch-cell {
+  width: 48px; height: 48px; position: relative;
+  transition: background 0.15s;
+}
+.ch-cell.target-shape {
+  background: rgba(0,0,0,0.05);
+  box-shadow: inset 0 0 0 2px rgba(0,0,0,0.35);
+}
+.ch-cell.target-shape-empty {
+  background: #ffffff;
+}
+.ch-cell .ch-block {
+  width: 100%; height: 100%; border-radius: 3px;
+  box-shadow: inset 0 -2px 0 rgba(0,0,0,0.12), 0 1px 4px rgba(0,0,0,0.08);
+  animation: bounceIn 0.25s ease;
+  cursor: pointer; position: relative;
+}
+.ch-cell .ch-block.selected-block {
+  box-shadow: 0 0 0 3px var(--blue-primary), inset 0 -2px 0 rgba(0,0,0,0.12);
+  z-index: 5;
+}
+.ch-cell .ch-block:hover {
+  filter: brightness(1.06);
+}
+.ch-cell.drop-highlight {
+  background: rgba(74,144,217,0.25) !important;
+  box-shadow: inset 0 0 0 2px var(--blue-primary);
+}
+
+.ch-placed-piece {
+  position: absolute; pointer-events: none;
+}
+
+.ch-ghost-piece {
+  position: fixed; pointer-events: none; z-index: 9000;
+  opacity: 0.8; display: inline-grid; gap: 1px;
+}
+.ch-ghost-piece .ch-mini-cell { width: 48px; height: 48px; border-radius: 3px; box-shadow: inset 0 -2px 0 rgba(0,0,0,0.12), 0 2px 10px rgba(0,0,0,0.15); }
+.ch-ghost-piece .ch-mini-empty { width: 48px; height: 48px; }
+
+.ch-action-bar {
+  display: flex; gap: 8px; margin-top: 10px; justify-content: center; align-items: center; flex-wrap: wrap;
+}
+.ch-action-hint {
+  font-size: 12px; color: var(--text-light); text-align: center; margin-top: 6px;
+}
+.ch-action-hint kbd {
+  background: #f0f0f0; padding: 1px 6px; border-radius: 3px; border: 1px solid #ddd;
+  font-size: 11px; font-family: inherit;
+}
+
+.challenge-success { display: none; text-align: center; padding: 20px; }
+.challenge-success.show { display: block; animation: bounceIn 0.5s ease; }
+.challenge-success h3 { font-size: 20px; color: var(--green-success); margin-bottom: 8px; }
+
+/* ===== MODULE 6: SUMMARY ===== */
+.summary-review { margin-bottom: 24px; }
+.review-card {
+  background: white; border-radius: var(--radius-card);
+  padding: 16px 20px; box-shadow: var(--shadow-soft);
+  margin-bottom: 10px; display: flex; align-items: center; gap: 14px;
+  cursor: pointer; transition: var(--transition-smooth); user-select: none;
+}
+.review-card:hover { box-shadow: var(--shadow-medium); }
+.review-card .review-icon {
+  width: 44px; height: 44px; border-radius: 50%; display: flex;
+  align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0;
+}
+.review-card .review-icon.waiting { background: #f0f0f0; }
+.review-card .review-icon.correct-icon { background: #E8F5E9; }
+.review-card .review-icon.wrong-icon { background: #FFEBEE; }
+.review-card .review-text { flex: 1; font-size: 15px; }
+.review-card .review-explain {
+  display: none; padding: 10px 0 4px 58px; font-size: 13px;
+  color: var(--green-success); line-height: 1.6;
+}
+.review-card.show-answer .review-explain { display: block; animation: fadeIn 0.3s ease; }
+
+.star-rating { text-align: center; margin: 20px 0; }
+.star-rating h3 { font-size: 18px; color: var(--blue-dark); margin-bottom: 14px; }
+.stars { display: flex; gap: 12px; justify-content: center; margin-bottom: 10px; }
+.star { font-size: 38px; cursor: pointer; transition: var(--transition-smooth); color: #ddd; }
+.star:hover, .star.active { color: var(--yellow-accent); transform: scale(1.15); }
+.star.active { filter: drop-shadow(0 2px 4px rgba(255,215,0,0.4)); }
+
+/* ===== TOAST ===== */
+.toast {
+  position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%) translateY(40px);
+  background: var(--text-primary); color: white; padding: 10px 22px;
+  border-radius: 12px; font-size: 14px; z-index: 3000;
+  box-shadow: var(--shadow-strong); opacity: 0;
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1); pointer-events: none;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.toast.error { background: var(--red-error); }
+.toast.success { background: var(--green-success); }
+
+/* ===== DARK MODE ===== */
+body.dark {
+  --bg-primary: #1a1a2e;
+  --bg-card: #16213e;
+  --blue-primary: #5B9BD5;
+  --blue-dark: #8EC5FC;
+  --blue-light: #2a3a5e;
+  --text-primary: #e0e0e0;
+  --text-secondary: #aaa;
+  --text-light: #777;
+  --shadow-soft: 0 4px 16px rgba(0,0,0,0.3);
+  --shadow-medium: 0 6px 24px rgba(0,0,0,0.4);
+}
+body.dark .nav-bar { background: rgba(22,33,62,0.95); }
+body.dark .rule-question, body.dark .explore-grid-wrapper,
+body.dark .discovery-panel, body.dark .challenge-panel { background: var(--bg-card); }
+body.dark .explore-grid {
+  background: repeating-linear-gradient(90deg, #2a3a5e 0px, #2a3a5e 1px, transparent 1px, transparent var(--grid-size)),
+              repeating-linear-gradient(0deg, #2a3a5e 0px, #2a3a5e 1px, transparent 1px, transparent var(--grid-size));
+  background-size: var(--grid-size) var(--grid-size);
+}
+body.dark .page-dots { background: rgba(22,33,62,0.9); }
+body.dark .arrow-btn { background: rgba(22,33,62,0.9); border-color: #444; }
+
+.dark-toggle {
+  position: fixed; bottom: 80px; right: 16px; z-index: 1000;
+  width: 40px; height: 40px; border-radius: 50%;
+  background: white; border: 2px solid #ddd; cursor: pointer;
+  font-size: 18px; display: flex; align-items: center; justify-content: center;
+  box-shadow: var(--shadow-soft); transition: var(--transition-smooth);
+}
+.dark-toggle:hover { transform: scale(1.1); }
+body.dark .dark-toggle { background: var(--bg-card); border-color: #444; }
+
+/* ===== DRAG GHOST ===== */
+.drag-ghost {
+  position: fixed; pointer-events: none; z-index: 5000; opacity: 0.85;
+}
+.drag-ghost .ghost-block {
+  width: var(--grid-size); height: var(--grid-size);
+  border-radius: var(--radius-block); box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+}
+
+/* ===== SWIPE HINT ===== */
+.swipe-hint {
+  position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 8px;
+  font-size: 13px; color: var(--text-light);
+  animation: pulse 2s ease-in-out infinite;
+  pointer-events: none;
+}
+.swipe-hint-arrow {
+  font-size: 20px; color: var(--blue-light);
+  animation: swipeArrow 1.5s ease-in-out infinite;
+}
+@keyframes swipeArrow {
+  0%, 100% { transform: translateX(0); opacity: 0.5; }
+  50% { transform: translateX(12px); opacity: 1; }
+}
+
+@keyframes rotateAnim {
+  0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); }
+}
+.rotating { animation: rotateAnim 0.8s ease-in-out; }
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 768px) {
+  .slide { padding: 60px 16px 80px; }
+  .intro-title { font-size: 32px; }
+  .goals-grid { grid-template-columns: 1fr; max-width: 280px; }
+  .rules-container { grid-template-columns: 1fr; }
+  .explore-layout { grid-template-columns: 1fr; }
+  .explore-sidebar { position: static; }
+  .tetromino-grid { grid-template-columns: repeat(2, 1fr); }
+  .challenge-workspace { flex-direction: column; }
+  :root { --grid-size: 48px; }
+  .nav-bar { gap: 4px; padding: 8px 12px; overflow-x: auto; }
+  .nav-btn { font-size: 11px; padding: 5px 10px; }
+  .arrow-btn { width: 36px; height: 36px; font-size: 16px; }
+  .arrow-left { left: 6px; }
+  .arrow-right { right: 6px; }
+}
+@media (max-width: 480px) {
+  .intro-title { font-size: 26px; }
+  :root { --grid-size: 40px; }
+}
+</style>
+</head>
+<body>
+
+<div class="app-container">
+  <!-- PROGRESS BAR -->
+  <div class="progress-strip"><div class="progress-fill" id="progressBar"></div></div>
+
+  <!-- PAGE DOTS -->
+  <div class="page-dots" id="pageDots"></div>
+
+  <!-- LEFT/RIGHT ARROWS -->
+  <button class="arrow-btn arrow-left" id="arrowLeft" onclick="goSlide(currentSlide-1)">&#9664;</button>
+  <button class="arrow-btn arrow-right" id="arrowRight" onclick="goSlide(currentSlide+1)">&#9654;</button>
+
+  <!-- SLIDES WRAPPER -->
+  <div class="slides-wrapper" id="slidesWrapper">
+    <div class="slides-track" id="slidesTrack">
+
+      <!-- ===== SLIDE 0: INTRO ===== -->
+      <div class="slide slide-intro" data-slide="0">
+        <div class="bg-deco">
+          <div class="deco-circle" style="width:300px;height:300px;background:var(--blue-primary);top:-80px;right:-100px;"></div>
+          <div class="deco-circle" style="width:200px;height:200px;background:var(--pink-accent);bottom:-60px;left:-80px;"></div>
+          <div class="deco-star" style="top:15%;left:10%;">&#9733;</div>
+          <div class="deco-star" style="top:25%;right:15%;animation-delay:1s;">&#9733;</div>
+          <div class="deco-star" style="bottom:20%;left:20%;animation-delay:0.5s;">&#9733;</div>
+          <div class="deco-star" style="bottom:30%;right:10%;animation-delay:1.5s;">&#9733;</div>
+        </div>
+        <div class="slide-content" style="position:relative;z-index:1;">
+          <div class="intro-logo animate-bounce-in">
+            <div class="logo-grid">
+              <div class="logo-cell" style="background:var(--blue-primary);"></div>
+              <div class="logo-cell" style="background:var(--pink-light);"></div>
+              <div class="logo-cell" style="background:var(--yellow-accent);"></div>
+              <div class="logo-cell" style="background:var(--green-success);"></div>
+            </div>
+          </div>
+          <h1 class="intro-title animate-fade-in-up">拼图游戏</h1>
+          <p class="intro-desc animate-fade-in" style="animation-delay:0.2s;">用小正方形拼出有趣的图形，探索数学世界里的奥秘!</p>
+          <div class="goals-grid">
+            <div class="goal-card animate-fade-in-up" style="animation-delay:0.3s;">
+              <span class="goal-icon">&#128214;</span>
+              <div class="goal-text">理解"四连方"的定义<br>什么是四连方?</div>
+            </div>
+            <div class="goal-card animate-fade-in-up" style="animation-delay:0.4s;">
+              <span class="goal-icon">&#128269;</span>
+              <div class="goal-text">探索所有不同形状<br>能找到几种?</div>
+            </div>
+            <div class="goal-card animate-fade-in-up" style="animation-delay:0.5s;">
+              <span class="goal-icon">&#127942;</span>
+              <div class="goal-text">完成拼图挑战<br>你能拼出来吗?</div>
+            </div>
+          </div>
+          <button class="btn-next" onclick="goSlide(1)">
+            开始学习 &#8594;
+          </button>
+        </div>
+        <div class="swipe-hint">
+          <span>左右滑动翻页</span>
+          <span class="swipe-hint-arrow">&#10140;</span>
+        </div>
+      </div>
+
+      <!-- ===== SLIDE 1: RULES ===== -->
+      <div class="slide" data-slide="1">
+        <div class="slide-content">
+          <h2 class="module-title">&#128221; 拼接规则</h2>
+          <p class="module-subtitle">学会正确的拼接方法，才能拼出漂亮的图形!</p>
+          <div class="rules-container">
+            <div class="rule-demo correct-demo">
+              <div class="rule-label">&#9989; 正确拼接</div>
+              <div class="rule-blocks">
+                <div class="rule-block" style="background:var(--pink-light);"></div>
+                <div class="rule-block" style="background:var(--pink-light);margin-left:-4px;"></div>
+              </div>
+              <div class="rule-result">&#128077; 边和边重合</div>
+            </div>
+            <div class="rule-demo wrong-demo">
+              <div class="rule-label">&#10060; 错误拼接</div>
+              <div class="rule-blocks" style="position:relative;">
+                <div class="rule-block" style="background:var(--pink-light);"></div>
+                <div class="rule-block" style="background:var(--pink-light);position:relative;top:-28px;left:12px;"></div>
+              </div>
+              <div class="rule-result">&#128078; 只有角相接</div>
+            </div>
+          </div>
+          <div class="rule-question">
+            用 <strong>4个同样的小正方形</strong> 拼一拼，要求<strong>边和边重合</strong>。你能拼出几种不同的形状?
+          </div>
+          <div style="margin-top:20px;text-align:center;display:flex;gap:12px;justify-content:center;">
+            <button class="btn-secondary" onclick="goSlide(0)">&#8592; 上一页</button>
+            <button class="btn-next" onclick="goSlide(2)">动手试一试 &#8594;</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== SLIDE 2: EXPLORE ===== -->
+      <div class="slide" data-slide="2">
+        <div class="slide-content">
+          <h2 class="module-title">&#128161; 自由探索</h2>
+          <p class="module-subtitle">拖动方块到网格上，看看你能拼出哪些不同的形状!</p>
+          <div class="explore-layout">
+            <div class="explore-main">
+              <div class="explore-toolbar" id="exploreToolbar">
+                <span style="font-size:13px;color:var(--text-secondary);">拖拽方块:</span>
+                <div class="toolbar-block" id="tb0" style="background:var(--blue-primary);" data-idx="0"></div>
+                <div class="toolbar-block" id="tb1" style="background:var(--pink-accent);" data-idx="1"></div>
+                <div class="toolbar-block" id="tb2" style="background:var(--yellow-accent);" data-idx="2"></div>
+                <div class="toolbar-block" id="tb3" style="background:var(--green-success);" data-idx="3"></div>
+                <button class="btn-secondary" onclick="resetExplore()" style="margin-left:auto;font-size:13px;padding:6px 14px;">清空重拼</button>
+              </div>
+              <div class="explore-grid-wrapper">
+                <div class="explore-grid" id="exploreGrid"></div>
+              </div>
+              <div class="explore-actions">
+                <button class="btn-secondary" onclick="checkExploreShape()" style="font-size:14px;">检查形状</button>
+                <button class="btn-secondary" onclick="resetExplore()" style="font-size:14px;">重新拼</button>
+              </div>
+            </div>
+            <div class="explore-sidebar">
+              <div class="discovery-panel">
+                <div class="discovery-title">我的发现 <span class="discovery-count" id="discoveryCount">0</span>/5</div>
+                <div class="discovery-slots" id="discoverySlots">
+                  <div class="discovery-slot" data-shape="I"><span>第1种</span></div>
+                  <div class="discovery-slot" data-shape="O"><span>第2种</span></div>
+                  <div class="discovery-slot" data-shape="L"><span>第3种</span></div>
+                  <div class="discovery-slot" data-shape="S"><span>第4种</span></div>
+                  <div class="discovery-slot" data-shape="T"><span>第5种</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div style="margin-top:16px;text-align:center;display:flex;gap:12px;justify-content:center;">
+            <button class="btn-secondary" onclick="goSlide(1)">&#8592; 上一页</button>
+            <button class="btn-next" onclick="goSlide(3)">查看知识卡片 &#8594;</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== SLIDE 3: KNOWLEDGE CARDS ===== -->
+      <div class="slide" data-slide="3">
+        <div class="slide-content">
+          <h2 class="module-title">&#128218; 四连方家族</h2>
+          <p class="module-subtitle">这就是全部5种四连方! 点击卡片看看旋转效果</p>
+          <div class="tetromino-grid" id="tetrominoGrid"></div>
+          <div class="cards-summary">
+            像上面这样，由 <strong>4个同样的正方形</strong> 组成的图形叫做 <strong>"四连方"</strong>
+          </div>
+          <div style="margin-top:20px;text-align:center;display:flex;gap:12px;justify-content:center;">
+            <button class="btn-secondary" onclick="goSlide(2)">&#8592; 上一页</button>
+            <button class="btn-next" onclick="goSlide(4)">接受挑战 &#8594;</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== SLIDE 4: CHALLENGE ===== -->
+      <div class="slide" data-slide="4">
+        <div class="slide-content">
+          <h2 class="module-title">&#127942; 挑战任务</h2>
+          <p class="module-subtitle">拖动左边的四连方到网格中，点击已放置的方块可旋转</p>
+          <div class="challenge-tabs">
+            <button class="challenge-tab active" data-ch="A" onclick="switchChallenge('A')">任务A: 拼长方形</button>
+            <button class="challenge-tab locked" data-ch="B" onclick="switchChallenge('B')">任务B: 拼4x3长方形</button>
+            <button class="challenge-tab locked" data-ch="C" onclick="switchChallenge('C')">任务C: 拼5x4长方形</button>
+            <button class="challenge-tab locked" data-ch="D" onclick="switchChallenge('D')">任务D: 自由创作</button>
+          </div>
+          <div class="challenge-panel" id="challengePanel"></div>
+          <div style="margin-top:14px;text-align:center;display:flex;gap:12px;justify-content:center;">
+            <button class="btn-secondary" onclick="goSlide(3)">&#8592; 上一页</button>
+            <button class="btn-next" onclick="goSlide(5)">课堂小结 &#8594;</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== SLIDE 5: SUMMARY ===== -->
+      <div class="slide" data-slide="5">
+        <div class="slide-content">
+          <h2 class="module-title">&#128221; 课堂小结</h2>
+          <p class="module-subtitle">回顾一下今天学到的知识吧!</p>
+          <div class="summary-review" id="summaryReview"></div>
+          <div class="card" style="max-width:440px;margin:0 auto;">
+            <div class="star-rating">
+              <h3>自我评价</h3>
+              <div class="stars" id="starRating">
+                <span class="star" data-v="1" onclick="rateStar(1)">&#9733;</span>
+                <span class="star" data-v="2" onclick="rateStar(2)">&#9733;</span>
+                <span class="star" data-v="3" onclick="rateStar(3)">&#9733;</span>
+                <span class="star" data-v="4" onclick="rateStar(4)">&#9733;</span>
+                <span class="star" data-v="5" onclick="rateStar(5)">&#9733;</span>
+              </div>
+              <p id="starText" style="font-size:13px;color:var(--text-secondary);">点击星星给自己打分</p>
+            </div>
+          </div>
+          <div style="margin-top:20px;text-align:center;display:flex;gap:12px;justify-content:center;">
+            <button class="btn-secondary" onclick="goSlide(4)">&#8592; 上一页</button>
+            <button class="btn-next" onclick="goSlide(0)">&#8634; 再玩一次</button>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /slides-track -->
+  </div><!-- /slides-wrapper -->
+
+  <!-- BOTTOM NAV -->
+  <nav class="nav-bar" id="bottomNav">
+    <span class="nav-title">&#9632; 拼图游戏</span>
+    <button class="nav-btn active" data-idx="0" onclick="goSlide(0)">导入</button>
+    <button class="nav-btn" data-idx="1" onclick="goSlide(1)">规则</button>
+    <button class="nav-btn" data-idx="2" onclick="goSlide(2)">探索</button>
+    <button class="nav-btn" data-idx="3" onclick="goSlide(3)">知识</button>
+    <button class="nav-btn" data-idx="4" onclick="goSlide(4)">挑战</button>
+    <button class="nav-btn" data-idx="5" onclick="goSlide(5)">小结</button>
+  </nav>
+</div><!-- /app-container -->
+
+<!-- CELEBRATION OVERLAY -->
+<div class="celebration-overlay" id="celebrationOverlay">
+  <canvas class="celebration-canvas" id="celebrationCanvas"></canvas>
+  <div class="celebration-box">
+    <h2 id="celebTitle">太棒了!</h2>
+    <p id="celebText">你找到了全部5种四连方!</p>
+    <button class="btn-primary" onclick="closeCelebration()">继续学习</button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- DARK MODE TOGGLE -->
+<button class="dark-toggle" onclick="toggleDark()" title="切换深色模式">&#9790;</button>
+
+<script>
+/* ========================================
+   SLIDE NAVIGATION SYSTEM
+   ======================================== */
+const TOTAL_SLIDES = 6;
+let currentSlide = 0;
+let touchStartX = 0, touchStartY = 0, isSwiping = false;
+
+const slidesTrack = document.getElementById('slidesTrack');
+const slidesWrapper = document.getElementById('slidesWrapper');
+const progressBar = document.getElementById('progressBar');
+const pageDots = document.getElementById('pageDots');
+
+// Create page dots
+for (let i = 0; i < TOTAL_SLIDES; i++) {
+  const dot = document.createElement('div');
+  dot.className = 'page-dot' + (i === 0 ? ' active' : '');
+  dot.onclick = () => goSlide(i);
+  pageDots.appendChild(dot);
+}
+
+function goSlide(idx) {
+  if (idx < 0 || idx >= TOTAL_SLIDES) return;
+  const direction = idx > currentSlide ? 'from-right' : 'from-left';
+  currentSlide = idx;
+
+  // Move track
+  slidesTrack.style.transform = `translateX(-${currentSlide * 100}%)`;
+
+  // Update dots
+  document.querySelectorAll('.page-dot').forEach((d, i) => {
+    d.classList.toggle('active', i === currentSlide);
+  });
+
+  // Update nav buttons
+  document.querySelectorAll('.nav-btn').forEach((b, i) => {
+    b.classList.toggle('active', i === currentSlide);
+  });
+
+  // Update progress
+  const pct = ((currentSlide) / (TOTAL_SLIDES - 1)) * 100;
+  progressBar.style.width = pct + '%';
+
+  // Update arrows
+  document.getElementById('arrowLeft').disabled = (currentSlide === 0);
+  document.getElementById('arrowRight').disabled = (currentSlide === TOTAL_SLIDES - 1);
+
+  // Slide content animation
+  const slides = document.querySelectorAll('.slide');
+  slides.forEach((s, i) => {
+    s.classList.remove('slide-enter-from-left', 'slide-enter-from-right');
+    if (i === currentSlide) {
+      s.classList.add('slide-enter-' + direction);
+    }
+  });
+
+  // Scroll slide content to top
+  slides[currentSlide].scrollTop = 0;
+}
+
+// Touch/swipe support
+slidesWrapper.addEventListener('touchstart', (e) => {
+  touchStartX = e.touches[0].clientX;
+  touchStartY = e.touches[0].clientY;
+  isSwiping = false;
+}, { passive: true });
+
+slidesWrapper.addEventListener('touchmove', (e) => {
+  const dx = e.touches[0].clientX - touchStartX;
+  const dy = e.touches[0].clientY - touchStartY;
+  if (!isSwiping && Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 10) {
+    isSwiping = true;
+  }
+}, { passive: true });
+
+slidesWrapper.addEventListener('touchend', (e) => {
+  if (!isSwiping) return;
+  const dx = e.changedTouches[0].clientX - touchStartX;
+  if (dx < -50) goSlide(currentSlide + 1);
+  else if (dx > 50) goSlide(currentSlide - 1);
+});
+
+// Mouse drag swipe for desktop
+let mouseStartX = 0, mouseDragging = false;
+slidesWrapper.addEventListener('mousedown', (e) => {
+  mouseStartX = e.clientX;
+  mouseDragging = true;
+});
+document.addEventListener('mousemove', (e) => {
+  // just tracking, no visual drag to keep it simple
+});
+document.addEventListener('mouseup', (e) => {
+  if (!mouseDragging) return;
+  mouseDragging = false;
+  const dx = e.clientX - mouseStartX;
+  if (dx < -80) goSlide(currentSlide + 1);
+  else if (dx > 80) goSlide(currentSlide - 1);
+});
+
+// Keyboard navigation
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); goSlide(currentSlide + 1); }
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); goSlide(currentSlide - 1); }
+});
+
+// Mouse wheel (horizontal interpretation)
+let wheelCooldown = false;
+slidesWrapper.addEventListener('wheel', (e) => {
+  if (wheelCooldown) return;
+  // Check if the current slide's inner content is scrollable
+  const currentSlideEl = document.querySelectorAll('.slide')[currentSlide];
+  const isScrollable = currentSlideEl.scrollHeight > currentSlideEl.clientHeight;
+  const atTop = currentSlideEl.scrollTop <= 5;
+  const atBottom = currentSlideEl.scrollTop + currentSlideEl.clientHeight >= currentSlideEl.scrollHeight - 5;
+
+  if (isScrollable && !atTop && !atBottom) return; // let inner scroll handle it
+
+  if (e.deltaY > 30 || e.deltaX > 30) {
+    if (!isScrollable || atBottom) {
+      wheelCooldown = true;
+      goSlide(currentSlide + 1);
+      setTimeout(() => wheelCooldown = false, 600);
+    }
+  } else if (e.deltaY < -30 || e.deltaX < -30) {
+    if (!isScrollable || atTop) {
+      wheelCooldown = true;
+      goSlide(currentSlide - 1);
+      setTimeout(() => wheelCooldown = false, 600);
+    }
+  }
+}, { passive: true });
+
+// Initialize
+goSlide(0);
+
+/* ========================================
+   DARK MODE
+   ======================================== */
+function toggleDark() {
+  document.body.classList.toggle('dark');
+}
+
+/* ========================================
+   TOAST
+   ======================================== */
+let toastTimer;
+function showToast(msg, type = '') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast ' + type + ' show';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.classList.remove('show'); }, 2500);
+}
+
+/* ========================================
+   EXPLORE MODULE
+   ======================================== */
+const BLOCK_COLORS = ['#4A90D9', '#FF8FA3', '#FFD700', '#4CAF50'];
+const GRID_ROWS = 4, GRID_COLS = 5;
+
+let exploreState = {
+  placed: new Array(GRID_ROWS).fill(null).map(() => new Array(GRID_COLS).fill(-1)),
+  usedBlocks: [false, false, false, false],
+  discoveries: new Set()
+};
+
+let dragState = { active: false, blockIdx: -1, ghost: null };
+
+function initExplore() {
+  const grid = document.getElementById('exploreGrid');
+  grid.innerHTML = '';
+  for (let r = 0; r < GRID_ROWS; r++) {
+    for (let c = 0; c < GRID_COLS; c++) {
+      const cell = document.createElement('div');
+      cell.className = 'grid-cell';
+      cell.dataset.row = r; cell.dataset.col = c;
+      cell.addEventListener('click', () => placeBlock(r, c));
+      cell.addEventListener('pointerenter', () => highlightCell(r, c));
+      grid.appendChild(cell);
+    }
+  }
+  document.querySelectorAll('.toolbar-block').forEach(tb => {
+    tb.addEventListener('pointerdown', startDrag);
+  });
+}
+
+function highlightCell(r, c) {
+  if (!dragState.active) return;
+  document.querySelectorAll('.grid-cell.highlight').forEach(e => e.classList.remove('highlight'));
+  const cell = document.querySelector(`.grid-cell[data-row="${r}"][data-col="${c}"]`);
+  if (cell && exploreState.placed[r][c] === -1) cell.classList.add('highlight');
+}
+
+function startDrag(e) {
+  const tb = e.currentTarget;
+  const idx = parseInt(tb.dataset.idx);
+  if (exploreState.usedBlocks[idx]) return;
+  e.preventDefault();
+  dragState.active = true;
+  dragState.blockIdx = idx;
+  tb.classList.add('dragging');
+  const ghost = document.createElement('div');
+  ghost.className = 'drag-ghost';
+  ghost.innerHTML = `<div class="ghost-block" style="background:${BLOCK_COLORS[idx]};"></div>`;
+  document.body.appendChild(ghost);
+  dragState.ghost = ghost;
+  moveGhost(e);
+  document.addEventListener('pointermove', onDragMove);
+  document.addEventListener('pointerup', onDragEnd);
+}
+
+function moveGhost(e) {
+  if (!dragState.ghost) return;
+  const gs = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--grid-size'));
+  dragState.ghost.style.left = (e.clientX - gs/2) + 'px';
+  dragState.ghost.style.top = (e.clientY - gs/2) + 'px';
+}
+
+function onDragMove(e) {
+  e.preventDefault();
+  moveGhost(e);
+  dragState.ghost.style.display = 'none';
+  const el = document.elementFromPoint(e.clientX, e.clientY);
+  dragState.ghost.style.display = '';
+  document.querySelectorAll('.grid-cell.highlight').forEach(c => c.classList.remove('highlight'));
+  if (el && el.classList.contains('grid-cell')) {
+    const r = parseInt(el.dataset.row), c = parseInt(el.dataset.col);
+    if (exploreState.placed[r][c] === -1) el.classList.add('highlight');
+  }
+}
+
+function onDragEnd(e) {
+  document.removeEventListener('pointermove', onDragMove);
+  document.removeEventListener('pointerup', onDragEnd);
+  document.querySelectorAll('.grid-cell.highlight').forEach(c => c.classList.remove('highlight'));
+  if (dragState.ghost) dragState.ghost.style.display = 'none';
+  const el = document.elementFromPoint(e.clientX, e.clientY);
+  if (dragState.ghost) { dragState.ghost.remove(); dragState.ghost = null; }
+  const tb = document.querySelector(`.toolbar-block[data-idx="${dragState.blockIdx}"]`);
+  if (tb) tb.classList.remove('dragging');
+  if (el && el.classList.contains('grid-cell')) {
+    const r = parseInt(el.dataset.row), c = parseInt(el.dataset.col);
+    placeBlock(r, c, dragState.blockIdx);
+  }
+  dragState.active = false;
+  dragState.blockIdx = -1;
+}
+
+function placeBlock(r, c, blockIdx) {
+  if (blockIdx === undefined) {
+    blockIdx = exploreState.usedBlocks.findIndex(u => !u);
+  }
+  if (blockIdx < 0 || blockIdx > 3) { showToast('没有可用的方块了，请清空重拼', 'error'); return; }
+  if (exploreState.usedBlocks[blockIdx]) { showToast('这个方块已经用过了', 'error'); return; }
+  if (exploreState.placed[r][c] !== -1) { showToast('这个位置已经有方块了', 'error'); return; }
+
+  const hasNeighbor = exploreState.placed.flat().some(v => v !== -1);
+  let hasEdgeAdj = !hasNeighbor;
+  if (hasNeighbor) {
+    const dirs = [[-1,0],[1,0],[0,-1],[0,1]];
+    hasEdgeAdj = dirs.some(([dr,dc]) => {
+      const nr = r+dr, nc = c+dc;
+      return nr>=0 && nr<GRID_ROWS && nc>=0 && nc<GRID_COLS && exploreState.placed[nr][nc] !== -1;
+    });
+  }
+  if (!hasEdgeAdj) { showToast('方块之间必须边和边重合哦!', 'error'); return; }
+
+  exploreState.placed[r][c] = blockIdx;
+  exploreState.usedBlocks[blockIdx] = true;
+  const cell = document.querySelector(`.grid-cell[data-row="${r}"][data-col="${c}"]`);
+  cell.innerHTML = `<div class="placed-block" style="background:${BLOCK_COLORS[blockIdx]};"></div>`;
+  cell.querySelector('.placed-block').addEventListener('click', () => removeBlock(r, c));
+  document.getElementById('tb' + blockIdx).classList.add('used');
+  if (exploreState.usedBlocks.every(u => u)) {
+    setTimeout(() => checkExploreShape(), 300);
+  }
+}
+
+function removeBlock(r, c) {
+  const idx = exploreState.placed[r][c];
+  if (idx === -1) return;
+  exploreState.placed[r][c] = -1;
+  const remaining = [];
+  exploreState.placed.forEach((row, ri) => row.forEach((v, ci) => { if (v !== -1) remaining.push([ri, ci]); }));
+  if (remaining.length > 1) {
+    const visited = new Set();
+    const queue = [remaining[0]];
+    visited.add(remaining[0].join(','));
+    while (queue.length > 0) {
+      const [cr, cc] = queue.shift();
+      [[-1,0],[1,0],[0,-1],[0,1]].forEach(([dr,dc]) => {
+        const nr = cr+dr, nc = cc+dc, key = nr+','+nc;
+        if (nr>=0 && nr<GRID_ROWS && nc>=0 && nc<GRID_COLS && exploreState.placed[nr][nc]!==-1 && !visited.has(key)) {
+          visited.add(key); queue.push([nr, nc]);
+        }
+      });
+    }
+    if (visited.size !== remaining.length) {
+      exploreState.placed[r][c] = idx;
+      showToast('移除这个方块会让图形断开!', 'error');
+      return;
+    }
+  }
+  exploreState.usedBlocks[idx] = false;
+  document.getElementById('tb' + idx).classList.remove('used');
+  const cell = document.querySelector(`.grid-cell[data-row="${r}"][data-col="${c}"]`);
+  cell.innerHTML = '';
+}
+
+function resetExplore() {
+  exploreState.placed = new Array(GRID_ROWS).fill(null).map(() => new Array(GRID_COLS).fill(-1));
+  exploreState.usedBlocks = [false, false, false, false];
+  document.querySelectorAll('.grid-cell').forEach(c => { c.innerHTML = ''; });
+  document.querySelectorAll('.toolbar-block').forEach(tb => tb.classList.remove('used'));
+}
+
+function normalizeShape(cells) {
+  if (cells.length === 0) return null;
+  let minR = Infinity, minC = Infinity;
+  cells.forEach(([r,c]) => { minR = Math.min(minR, r); minC = Math.min(minC, c); });
+  return JSON.stringify(cells.map(([r,c]) => [r-minR, c-minC]).sort((a,b) => a[0]-b[0] || a[1]-b[1]));
+}
+
+function getRotations(cells) {
+  const rotations = [cells];
+  let cur = cells;
+  for (let i = 0; i < 3; i++) {
+    cur = cur.map(([r,c]) => [c, -r]);
+    const minR = Math.min(...cur.map(x=>x[0])), minC = Math.min(...cur.map(x=>x[1]));
+    cur = cur.map(([r,c]) => [r-minR, c-minC]).sort((a,b) => a[0]-b[0] || a[1]-b[1]);
+    if (!rotations.some(r => JSON.stringify(r) === JSON.stringify(cur))) rotations.push(cur);
+  }
+  const reflected = cells.map(([r,c]) => [r, -c]);
+  let minR = Math.min(...reflected.map(x=>x[0])), minC = Math.min(...reflected.map(x=>x[1]));
+  let refCur = reflected.map(([r,c]) => [r-minR, c-minC]).sort((a,b) => a[0]-b[0] || a[1]-b[1]);
+  for (let i = 0; i < 3; i++) {
+    refCur = refCur.map(([r,c]) => [c, -r]);
+    const mR = Math.min(...refCur.map(x=>x[0])), mC = Math.min(...refCur.map(x=>x[1]));
+    refCur = refCur.map(([r,c]) => [r-mR, c-mC]).sort((a,b) => a[0]-b[0] || a[1]-b[1]);
+    if (!rotations.some(r => JSON.stringify(r) === JSON.stringify(refCur))) rotations.push(refCur);
+  }
+  return rotations.map(r => JSON.stringify(r));
+}
+
+const TETROMINOES = {
+  I: { name: 'I型', desc: '一字型，4个方块排成一排', color: '#4A90D9',
+       shapes: [[[0,0],[0,1],[0,2],[0,3]]] },
+  O: { name: 'O型', desc: '田字型，2x2的方块', color: '#FF8FA3',
+       shapes: [[[0,0],[0,1],[1,0],[1,1]]] },
+  L: { name: 'L型', desc: 'L形，一长一短', color: '#4CAF50',
+       shapes: [[[0,0],[1,0],[2,0],[2,1]], [[0,0],[0,1],[0,2],[1,0]], [[0,0],[0,1],[1,1],[2,1]], [[0,0],[1,0],[1,1],[1,2]]] },
+  S: { name: 'S型', desc: 'Z/S形，阶梯排列', color: '#FF9800',
+       shapes: [[[0,0],[0,1],[1,1],[1,2]], [[0,0],[1,0],[1,1],[2,1]]] },
+  T: { name: 'T型', desc: 'T形，三横加一竖', color: '#9C27B0',
+       shapes: [[[0,0],[0,1],[0,2],[1,1]], [[0,0],[1,0],[1,1],[2,0]], [[0,1],[1,0],[1,1],[1,2]], [[0,0],[1,0],[1,1],[2,0]]] },
+  L2: { name: '反L型', desc: '反L形，开口向右', color: '#FF5722',
+        shapes: [[[0,1],[1,1],[2,0],[2,1]], [[0,0],[0,1],[0,2],[1,0]], [[0,0],[1,0],[2,0],[2,1]], [[0,0],[0,1],[0,2],[1,2]]] }
+};
+
+function checkExploreShape() {
+  const cells = [];
+  exploreState.placed.forEach((row, r) => row.forEach((v, c) => { if (v !== -1) cells.push([r, c]); }));
+  if (cells.length < 4) { showToast('请先把4个方块都放到网格上!', 'error'); return; }
+  const norm = normalizeShape(cells);
+  let matched = null;
+  for (const [key, info] of Object.entries(TETROMINOES)) {
+    if (getRotations(info.shapes[0]).includes(norm)) { matched = key; break; }
+  }
+  if (matched) {
+    if (!exploreState.discoveries.has(matched)) {
+      exploreState.discoveries.add(matched);
+      const info = TETROMINOES[matched];
+      const slot = document.querySelector(`.discovery-slot[data-shape="${matched}"]`);
+      slot.classList.add('found');
+      const cells_norm = JSON.parse(norm);
+      slot.innerHTML = `<div class="slot-preview"></div><span class="slot-name">${info.name}</span>`;
+      const preview = slot.querySelector('.slot-preview');
+      const maxR = Math.max(...cells_norm.map(c=>c[0])) + 1;
+      const maxC = Math.max(...cells_norm.map(c=>c[1])) + 1;
+      preview.style.display = 'inline-grid'; preview.style.gridTemplateColumns = `repeat(${maxC}, 16px)`; preview.style.gap = '2px';
+      for (let r = 0; r < maxR; r++) {
+        for (let c = 0; c < maxC; c++) {
+          const d = document.createElement('div');
+          d.style.width = '16px'; d.style.height = '16px'; d.style.borderRadius = '2px';
+          d.style.background = cells_norm.some(([cr,cc]) => cr===r && cc===c) ? info.color : 'transparent';
+          preview.appendChild(d);
+        }
+      }
+      document.getElementById('discoveryCount').textContent = exploreState.discoveries.size;
+      showToast(`发现了 ${info.name}! ${info.desc}`, 'success');
+      if (exploreState.discoveries.size === 5) {
+        setTimeout(() => showCelebration('太棒了!', '你找到了全部5种四连方!'), 500);
+      }
+    } else {
+      showToast(`这是${TETROMINOES[matched].name}，你已经发现过了!`, '');
+    }
+  } else {
+    showToast('有趣! 但它不属于标准的四连方类型，试试别的拼法吧!', 'error');
+  }
+}
+
+/* ========================================
+   CELEBRATION
+   ======================================== */
+let confettiAnim;
+function showCelebration(title, text) {
+  document.getElementById('celebTitle').textContent = title;
+  document.getElementById('celebText').textContent = text;
+  document.getElementById('celebrationOverlay').classList.add('show');
+  startConfetti();
+}
+function closeCelebration() {
+  document.getElementById('celebrationOverlay').classList.remove('show');
+  cancelAnimationFrame(confettiAnim);
+  const canvas = document.getElementById('celebrationCanvas');
+  canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+}
+function startConfetti() {
+  const canvas = document.getElementById('celebrationCanvas');
+  canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+  const ctx = canvas.getContext('2d');
+  const particles = [];
+  const colors = ['#FF6B6B','#4ECDC4','#45B7D1','#FFA07A','#98D8C8','#FFD700','#FF69B4','#87CEEB'];
+  for (let i = 0; i < 150; i++) {
+    particles.push({
+      x: Math.random()*canvas.width, y: Math.random()*canvas.height - canvas.height,
+      w: Math.random()*10+5, h: Math.random()*6+3,
+      color: colors[Math.floor(Math.random()*colors.length)],
+      vy: Math.random()*3+2, vx: (Math.random()-0.5)*2,
+      rot: Math.random()*360, rotV: (Math.random()-0.5)*10, opacity: 1
+    });
+  }
+  let start = Date.now();
+  function draw() {
+    const elapsed = Date.now() - start;
+    if (elapsed > 3000) particles.forEach(p => p.opacity = Math.max(0, p.opacity - 0.02));
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    particles.forEach(p => {
+      if (p.opacity <= 0) return;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot*Math.PI/180);
+      ctx.globalAlpha = p.opacity; ctx.fillStyle = p.color;
+      ctx.fillRect(-p.w/2, -p.h/2, p.w, p.h);
+      ctx.restore();
+      p.y += p.vy; p.x += p.vx; p.rot += p.rotV;
+      if (p.y > canvas.height+20) { p.y = -20; p.x = Math.random()*canvas.width; }
+    });
+    if (particles.some(p => p.opacity > 0)) confettiAnim = requestAnimationFrame(draw);
+    else ctx.clearRect(0, 0, canvas.width, canvas.height);
+  }
+  draw();
+}
+
+/* ========================================
+   KNOWLEDGE CARDS
+   ======================================== */
+function initCards() {
+  const grid = document.getElementById('tetrominoGrid');
+  Object.entries(TETROMINOES).forEach(([key, info]) => {
+    const card = document.createElement('div');
+    card.className = 'tetromino-card';
+    card.onclick = () => rotateCard(card);
+    const preview = document.createElement('div');
+    preview.className = 'tetromino-preview'; preview.id = 'tp-' + key;
+    renderTP(preview, info.shapes[0], info.color);
+    const hint = document.createElement('div');
+    hint.className = 'rotate-hint'; hint.textContent = '点击旋转';
+    const nameEl = document.createElement('div');
+    nameEl.className = 't-name'; nameEl.textContent = info.name;
+    const descEl = document.createElement('div');
+    descEl.className = 't-desc'; descEl.textContent = info.desc;
+    card.appendChild(hint); card.appendChild(preview);
+    card.appendChild(nameEl); card.appendChild(descEl);
+    grid.appendChild(card);
+  });
+}
+
+function renderTP(container, cells, color) {
+  container.innerHTML = '';
+  const maxR = Math.max(...cells.map(c=>c[0]))+1, maxC = Math.max(...cells.map(c=>c[1]))+1;
+  const g = document.createElement('div'); g.className = 't-preview-grid';
+  g.style.gridTemplateColumns = `repeat(${maxC}, 26px)`;
+  for (let r = 0; r < maxR; r++) for (let c = 0; c < maxC; c++) {
+    const d = document.createElement('div');
+    if (cells.some(([cr,cc])=>cr===r&&cc===c)) { d.className='t-preview-cell'; d.style.background=color; }
+    else d.className='t-preview-empty';
+    g.appendChild(d);
+  }
+  container.appendChild(g);
+}
+
+function rotateCard(card) {
+  const preview = card.querySelector('.tetromino-preview');
+  preview.classList.add('rotating');
+  setTimeout(() => preview.classList.remove('rotating'), 800);
+  for (const [key, info] of Object.entries(TETROMINOES)) {
+    if (card.querySelector('#tp-' + key)) {
+      let rotated = info.shapes[0].map(([r,c]) => [c, -r]);
+      const minR = Math.min(...rotated.map(x=>x[0])), minC = Math.min(...rotated.map(x=>x[1]));
+      rotated = rotated.map(([r,c]) => [r-minR, c-minC]).sort((a,b) => a[0]-b[0] || a[1]-b[1]);
+      setTimeout(() => renderTP(preview, rotated, info.color), 200);
+      break;
+    }
+  }
+}
+
+/* ========================================
+   CHALLENGE MODULE
+   ======================================== */
+let challengeState = {
+  current: 'A',
+  unlocked: { A: true, B: false, C: false, D: false },
+  completed: { A: false, B: false, C: false, D: false }
+};
+
+// Shared drag/drop state for challenges
+let chDrag = {
+  active: false,
+  sourceType: null,   // 'palette' | 'board'
+  pieceId: null,
+  pieceType: null,
+  cells: [],          // normalized [[r,c], ...]
+  rotation: 0,        // 0,1,2,3
+  fromCell: null,     // {row, col} for board pickups
+  ghost: null
+};
+
+function initChallenge() { switchChallenge('A'); }
+
+function switchChallenge(ch) {
+  if (!challengeState.unlocked[ch]) { showToast('请先完成前面的任务!', 'error'); return; }
+  challengeState.current = ch;
+  document.querySelectorAll('.challenge-tab').forEach(t => t.classList.toggle('active', t.dataset.ch === ch));
+  const panel = document.getElementById('challengePanel');
+  if (ch === 'A') renderChallengeA(panel);
+  else if (ch === 'B') renderChallengeB(panel);
+  else if (ch === 'C') renderChallengeC(panel);
+  else renderChallengeD(panel);
+}
+
+// --- Shared palette rendering ---
+function buildMiniGrid(cells, type) {
+  const b = getPieceBounds(cells);
+  const g = document.createElement('div');
+  g.className = 'ch-mini-grid';
+  g.style.gridTemplateColumns = 'repeat(' + b.cols + ', 14px)';
+  for (let r = 0; r < b.rows; r++) {
+    for (let c = 0; c < b.cols; c++) {
+      const d = document.createElement('div');
+      if (cells.some(([cr,cc]) => cr===r && cc===c)) {
+        d.className = 'ch-mini-cell'; d.style.background = TETROMINOES[type].color;
+      } else { d.className = 'ch-mini-empty'; }
+      g.appendChild(d);
+    }
+  }
+  return g;
+}
+
+function buildPaletteItem(p) {
+  const item = document.createElement('div');
+  item.className = 'ch-palette-item';
+  item.dataset.pieceId = p.id;
+  item.dataset.pieceType = p.type;
+  item.addEventListener('pointerdown', (e) => startChDragFromPalette(e, p));
+
+  item.appendChild(buildMiniGrid(p.cells, p.type));
+
+  const label = document.createElement('div');
+  label.className = 'ch-label';
+  label.textContent = p.label;
+  item.appendChild(label);
+  return item;
+}
+
+function buildPalettePair(pieces, container) {
+  const pairBox = document.createElement('div');
+  pairBox.className = 'ch-pair-box';
+
+  const leftWrap = document.createElement('div');
+  leftWrap.className = 'ch-pair-side';
+  const leftPiece = pieces[0];
+  const leftItem = document.createElement('div');
+  leftItem.className = 'ch-palette-item ch-pair-item';
+  leftItem.dataset.pieceId = leftPiece.id;
+  leftItem.dataset.pieceType = leftPiece.type;
+  leftItem.addEventListener('pointerdown', (e) => startChDragFromPalette(e, leftPiece));
+  leftItem.appendChild(buildMiniGrid(leftPiece.cells, leftPiece.type));
+  const leftLabel = document.createElement('div');
+  leftLabel.className = 'ch-label';
+  leftLabel.textContent = leftPiece.label;
+  leftItem.appendChild(leftLabel);
+  leftWrap.appendChild(leftItem);
+  pairBox.appendChild(leftWrap);
+
+  const divider = document.createElement('div');
+  divider.className = 'ch-pair-divider';
+  pairBox.appendChild(divider);
+
+  const rightWrap = document.createElement('div');
+  rightWrap.className = 'ch-pair-side';
+  const rightPiece = pieces[1];
+  const rightItem = document.createElement('div');
+  rightItem.className = 'ch-palette-item ch-pair-item';
+  rightItem.dataset.pieceId = rightPiece.id;
+  rightItem.dataset.pieceType = rightPiece.type;
+  rightItem.addEventListener('pointerdown', (e) => startChDragFromPalette(e, rightPiece));
+  rightItem.appendChild(buildMiniGrid(rightPiece.cells, rightPiece.type));
+  const rightLabel = document.createElement('div');
+  rightLabel.className = 'ch-label';
+  rightLabel.textContent = rightPiece.label;
+  rightItem.appendChild(rightLabel);
+  rightWrap.appendChild(rightItem);
+  pairBox.appendChild(rightWrap);
+
+  container.appendChild(pairBox);
+}
+
+function buildPalette(containerId, pieces) {
+  const el = document.getElementById(containerId);
+  el.innerHTML = '';
+  const processed = new Set();
+  const pairTypes = ['L', 'L2'];
+  let pendingPair = null;
+
+  pieces.forEach(p => {
+    if (pairTypes.includes(p.type) && !processed.has(p.type)) {
+      if (!pendingPair) {
+        pendingPair = p;
+        processed.add(p.type);
+        return;
+      } else {
+        buildPalettePair([pendingPair, p], el);
+        processed.add(p.type);
+        pendingPair = null;
+        return;
+      }
+    }
+    if (pendingPair) {
+      buildPalettePair([pendingPair, { id: pendingPair.id + '_phantom', type: 'L2',
+        cells: TETROMINOES.L2.shapes[0], rows: 3, cols: 2, label: TETROMINOES.L2.name }], el);
+      processed.add('L2');
+      pendingPair = null;
+    }
+    processed.add(p.type);
+    el.appendChild(buildPaletteItem(p));
+  });
+
+  if (pendingPair) {
+    const mirrorType = pairTypes.find(t => t !== pendingPair.type);
+    buildPalettePair([pendingPair, { id: mirrorType + '_phantom', type: mirrorType,
+      cells: TETROMINOES[mirrorType].shapes[0], rows: 3, cols: 2, label: TETROMINOES[mirrorType].name }], el);
+  }
+}
+
+// --- Get rotated cells ---
+function getRotatedCells(cells, times) {
+  // 以左上顶点(0,0)为中心旋转90度: (r,c) -> (c, -r)
+  // 不做归一化，保持锚点不变
+  let cur = cells.map(c => [...c]);
+  for (let i = 0; i < times % 4; i++) {
+    cur = cur.map(([r,c]) => [c, -r]);
+  }
+  return cur;
+}
+
+// --- Get piece bounding box ---
+function getPieceBounds(cells) {
+  const maxR = Math.max(...cells.map(c=>c[0])) + 1;
+  const maxC = Math.max(...cells.map(c=>c[1])) + 1;
+  return { rows: maxR, cols: maxC };
+}
+
+// --- Create ghost element ---
+function createChGhost(cells, color) {
+  const ghost = document.createElement('div');
+  ghost.className = 'ch-ghost-piece';
+  const bounds = getPieceBounds(cells);
+  ghost.style.gridTemplateColumns = 'repeat(' + bounds.cols + ', 48px)';
+  for (let r = 0; r < bounds.rows; r++) {
+    for (let c = 0; c < bounds.cols; c++) {
+      const d = document.createElement('div');
+      if (cells.some(([cr,cc]) => cr===r && cc===c)) {
+        d.className = 'ch-mini-cell'; d.style.background = color;
+      } else { d.className = 'ch-mini-empty'; }
+      ghost.appendChild(d);
+    }
+  }
+  return ghost;
+}
+
+// --- PALETTE DRAG ---
+function startChDragFromPalette(e, piece) {
+  e.preventDefault();
+  const cells = getRotatedCells(piece.cells, 0);
+  chDrag.active = true;
+  chDrag.sourceType = 'palette';
+  chDrag.pieceId = piece.id;
+  chDrag.pieceType = piece.type;
+  chDrag.cells = cells;
+  chDrag.rotation = 0;
+  chDrag.fromCell = null;
+  e.currentTarget.classList.add('dragging');
+
+  chDrag.ghost = createChGhost(cells, TETROMINOES[piece.type].color);
+  document.body.appendChild(chDrag.ghost);
+  positionGhost(e.clientX, e.clientY);
+  document.addEventListener('pointermove', onChDragMove);
+  document.addEventListener('pointerup', onChDragEnd);
+}
+
+// --- BOARD DRAG (pick up placed piece) ---
+function startChDragFromBoard(e, row, col, boardState, boardId) {
+  e.preventDefault(); e.stopPropagation();
+  const cellData = boardState[row][col];
+  if (!cellData) return;
+
+  // Remove piece from board
+  const pieceId = cellData.pieceId;
+  const pieceType = cellData.type;
+  const cells = cellData.cells;
+  const rotation = cellData.rotation;
+  const anchorR = cellData.anchorR;
+  const anchorC = cellData.anchorC;
+
+  // Clear cells using stored anchor
+  cells.forEach(([cr, cc]) => {
+    boardState[anchorR + cr][anchorC + cc] = null;
+  });
+  renderBoard(boardId, boardState);
+
+  chDrag.active = true;
+  chDrag.sourceType = 'board';
+  chDrag.pieceId = pieceId;
+  chDrag.pieceType = pieceType;
+  chDrag.cells = cells;
+  chDrag.rotation = rotation;
+  chDrag.fromCell = { row, col };
+
+  chDrag.ghost = createChGhost(cells, TETROMINOES[pieceType].color);
+  document.body.appendChild(chDrag.ghost);
+  positionGhost(e.clientX, e.clientY);
+  document.addEventListener('pointermove', onChDragMove);
+  document.addEventListener('pointerup', onChDragEnd);
+}
+
+function positionGhost(cx, cy) {
+  if (!chDrag.ghost) return;
+  chDrag.ghost.style.left = (cx - 24) + 'px';
+  chDrag.ghost.style.top = (cy - 24) + 'px';
+}
+
+function onChDragMove(e) {
+  e.preventDefault();
+  positionGhost(e.clientX, e.clientY);
+  // Highlight drop target
+  chDrag.ghost.style.display = 'none';
+  const el = document.elementFromPoint(e.clientX, e.clientY);
+  chDrag.ghost.style.display = '';
+  document.querySelectorAll('.ch-cell.drop-highlight').forEach(c => c.classList.remove('drop-highlight'));
+  if (el && el.classList.contains('ch-cell')) {
+    const r = parseInt(el.dataset.row), c = parseInt(el.dataset.col);
+    const boardId = el.closest('.challenge-board').id;
+    const boardState = window[boardId + '_state'];
+    if (boardState && canPlaceAt(boardState, r, c, chDrag.cells)) {
+      chDrag.cells.forEach(([dr, dc]) => {
+        const cell = document.querySelector('#' + boardId + ' [data-row="' + (r+dr) + '"][data-col="' + (c+dc) + '"]');
+        if (cell) cell.classList.add('drop-highlight');
+      });
+    }
+  }
+}
+
+function onChDragEnd(e) {
+  document.removeEventListener('pointermove', onChDragMove);
+  document.removeEventListener('pointerup', onChDragEnd);
+  document.querySelectorAll('.ch-cell.drop-highlight').forEach(c => c.classList.remove('drop-highlight'));
+
+  if (chDrag.ghost) chDrag.ghost.style.display = 'none';
+  const el = document.elementFromPoint(e.clientX, e.clientY);
+  if (chDrag.ghost) { chDrag.ghost.remove(); chDrag.ghost = null; }
+
+  // Remove dragging class from palette
+  document.querySelectorAll('.ch-palette-item.dragging').forEach(p => p.classList.remove('dragging'));
+
+  let placed = false;
+  if (el && el.classList.contains('ch-cell')) {
+    const r = parseInt(el.dataset.row), c = parseInt(el.dataset.col);
+    const boardId = el.closest('.challenge-board').id;
+    const boardState = window[boardId + '_state'];
+    if (boardState && canPlaceAt(boardState, r, c, chDrag.cells)) {
+      placePieceOnBoard(boardId, boardState, r, c, chDrag.pieceId, chDrag.pieceType, chDrag.cells, chDrag.rotation);
+      placed = true;
+    }
+  }
+
+  // If palette drag and not placed, do nothing (piece stays in palette)
+  // If board drag and not placed, piece is lost (already removed from board)
+
+  chDrag.active = false;
+}
+
+function canPlaceAt(boardState, anchorR, anchorC, cells) {
+  for (const [dr, dc] of cells) {
+    const r = anchorR + dr, c = anchorC + dc;
+    if (r < 0 || c < 0 || r >= boardState.length || c >= boardState[0].length) return false;
+    if (boardState[r][c] !== null) return false;
+  }
+  return true;
+}
+
+function placePieceOnBoard(boardId, boardState, anchorR, anchorC, pieceId, pieceType, cells, rotation) {
+  const color = TETROMINOES[pieceType].color;
+  cells.forEach(([dr, dc]) => {
+    boardState[anchorR + dr][anchorC + dc] = {
+      pieceId: pieceId, type: pieceType, cells: cells, rotation: rotation,
+      anchorR: anchorR, anchorC: anchorC
+    };
+  });
+  renderBoard(boardId, boardState);
+
+  // Check completion
+  checkBoardCompletion(boardId, boardState);
+}
+
+function renderBoard(boardId, boardState) {
+  const boardEl = document.getElementById(boardId);
+  if (!boardEl) return;
+  const rows = boardState.length, cols = boardState[0].length;
+  boardEl.innerHTML = '';
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const cell = document.createElement('div');
+      cell.className = 'ch-cell';
+      cell.dataset.row = r; cell.dataset.col = c;
+
+      // Check if target shape
+      const targetCells = window[boardId + '_target'];
+      if (targetCells) {
+        if (targetCells.some(([tr, tc]) => tr === r && tc === c)) {
+          cell.classList.add('target-shape');
+        } else {
+          cell.classList.add('target-shape-empty');
+        }
+      }
+
+      if (boardState[r][c] !== null) {
+        const data = boardState[r][c];
+        const block = document.createElement('div');
+        block.className = 'ch-block';
+        block.style.background = TETROMINOES[data.type].color;
+        block.style.cursor = 'pointer';
+        let startX = 0, startY = 0, hasMoved = false, isDragging = false;
+        block.addEventListener('pointerdown', (e) => {
+          if (e.button !== 0 || isDragging) return;
+          e.preventDefault();
+          startX = e.clientX; startY = e.clientY;
+          hasMoved = false;
+          const onMove = (ev) => {
+            if (Math.abs(ev.clientX - startX) > 5 || Math.abs(ev.clientY - startY) > 5) {
+              hasMoved = true;
+              document.removeEventListener('pointermove', onMove);
+              document.removeEventListener('pointerup', onUp);
+              isDragging = true;
+              startChDragFromBoard(e, r, c, boardState, boardId);
+            }
+          };
+          const onUp = (ev) => {
+            document.removeEventListener('pointermove', onMove);
+            document.removeEventListener('pointerup', onUp);
+            if (!hasMoved) {
+              rotatePieceOnBoard(boardId, boardState, r, c);
+            }
+            isDragging = false;
+          };
+          document.addEventListener('pointermove', onMove);
+          document.addEventListener('pointerup', onUp);
+        });
+        cell.appendChild(block);
+      }
+      boardEl.appendChild(cell);
+    }
+  }
+}
+
+function rotatePieceOnBoard(boardId, boardState, clickRow, clickCol) {
+  const cellData = boardState[clickRow][clickCol];
+  if (!cellData) return;
+
+  // 使用存储的绝对锚点
+  const anchorR = cellData.anchorR;
+  const anchorC = cellData.anchorC;
+
+  // 以锚点为中心旋转90度
+  const newCells = cellData.cells.map(([r, c]) => [c, -r]);
+  const newRot = (cellData.rotation + 1) % 4;
+
+  // 检查所有新位置是否在棋盘内且未被占用
+  for (const [dr, dc] of newCells) {
+    const r = anchorR + dr, c = anchorC + dc;
+    if (r < 0 || c < 0 || r >= boardState.length || c >= boardState[0].length) {
+      showToast('旋转会超出网格边界!', 'error'); return;
+    }
+  }
+  for (const [dr, dc] of newCells) {
+    const r = anchorR + dr, c = anchorC + dc;
+    if (boardState[r][c] !== null && boardState[r][c].pieceId !== cellData.pieceId) {
+      showToast('这里空间不够旋转，试试先移开其他方块!', 'error'); return;
+    }
+  }
+
+  // 清除旧位置（使用当前cells的绝对坐标）
+  cellData.cells.forEach(([dr, dc]) => { boardState[anchorR + dr][anchorC + dc] = null; });
+
+  // 放置到新位置（锚点不变）
+  const newData = { pieceId: cellData.pieceId, type: cellData.type, cells: newCells, rotation: newRot, anchorR, anchorC };
+  newCells.forEach(([dr, dc]) => { boardState[anchorR + dr][anchorC + dc] = newData; });
+
+  renderBoard(boardId, boardState);
+  checkBoardCompletion(boardId, boardState);
+}
+
+function checkBoardCompletion(boardId, boardState) {
+  const targetCells = window[boardId + '_target'];
+  if (!targetCells) return;
+
+  const allFilled = targetCells.every(([r, c]) => boardState[r] && boardState[r][c] !== null);
+  const totalFilled = boardState.flat().filter(v => v !== null).length;
+
+  if (allFilled && totalFilled === targetCells.length) {
+    const ch = challengeState.current;
+    showToast('挑战成功!', 'success');
+    const successEl = document.getElementById(boardId + '_success');
+    if (successEl) successEl.classList.add('show');
+  }
+}
+
+// --- Render tasks ---
+function renderChallengeA(panel) {
+  const boardRows = 8, boardCols = 8;
+  const targetCells = [];
+  for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) targetCells.push([r + 3, c + 2]);
+
+  panel.innerHTML = '<div class="challenge-header"><h3>任务A: 用四连方拼成长方形</h3>' +
+    '<button class="btn-secondary" onclick="resetChallengeA()" style="font-size:12px;padding:5px 12px;">重置</button></div>' +
+    '<p class="challenge-desc">从左边拖动四连方到网格中，拼出蓝色区域的2x4长方形。点击方块可旋转。</p>' +
+    '<div class="challenge-workspace">' +
+    '<div class="challenge-palette" id="chAPalette"></div>' +
+    '<div class="challenge-board-wrapper">' +
+    '<div class="challenge-board" id="chABoard" style="grid-template-columns:repeat(' + boardCols + ',48px);grid-template-rows:repeat(' + boardRows + ',48px);"></div>' +
+    '</div></div>' +
+    '<div class="challenge-success" id="chABoard_success"><h3>挑战成功!</h3><p>你用四连方拼出了长方形!</p>' +
+    '<button class="btn-primary" onclick="completeChallengeA()">进入下一关</button></div>';
+
+  window.chABoard_state = Array.from({length: boardRows}, () => Array(boardCols).fill(null));
+  window.chABoard_target = targetCells;
+  renderBoard('chABoard', window.chABoard_state);
+
+  const pieces = ['I','O','L','L2','S','T'].map((type, i) => {
+    const cells = TETROMINOES[type].shapes[0];
+    const b = getPieceBounds(cells);
+    return { id: 'a_' + i, type: type, cells: cells, rows: b.rows, cols: b.cols, label: TETROMINOES[type].name };
+  });
+  buildPalette('chAPalette', pieces);
+}
+
+function resetChallengeA() {
+  if (window.chABoard_state) {
+    const rows = window.chABoard_state.length, cols = window.chABoard_state[0].length;
+    window.chABoard_state = Array.from({length: rows}, () => Array(cols).fill(null));
+    renderBoard('chABoard', window.chABoard_state);
+  }
+  const s = document.getElementById('chABoard_success'); if (s) s.classList.remove('show');
+}
+
+function completeChallengeA() {
+  challengeState.completed.A = true; challengeState.unlocked.B = true;
+  document.querySelector('.challenge-tab[data-ch="A"]').classList.add('completed');
+  document.querySelector('.challenge-tab[data-ch="B"]').classList.remove('locked');
+  switchChallenge('B');
+}
+
+function renderChallengeB(panel) {
+  const boardRows = 8, boardCols = 8;
+  const targetCells = [];
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) targetCells.push([r + 2, c + 2]);
+
+  panel.innerHTML = '<div class="challenge-header"><h3>任务B: 用四连方拼成4x3长方形</h3>' +
+    '<button class="btn-secondary" onclick="resetChallengeB()" style="font-size:12px;padding:5px 12px;">重置</button></div>' +
+    '<p class="challenge-desc">用四连方填满蓝色区域的4x3长方形。需要用3块四连方!</p>' +
+    '<div class="challenge-workspace">' +
+    '<div class="challenge-palette" id="chBPalette"></div>' +
+    '<div class="challenge-board-wrapper">' +
+    '<div class="challenge-board" id="chBBoard" style="grid-template-columns:repeat(' + boardCols + ',48px);grid-template-rows:repeat(' + boardRows + ',48px);"></div>' +
+    '</div></div>' +
+    '<div class="challenge-success" id="chBBoard_success"><h3>太棒了!</h3><p>你用四连方拼出了4x3长方形!</p>' +
+    '<button class="btn-primary" onclick="completeChallengeB()">进入下一关</button></div>';
+
+  window.chBBoard_state = Array.from({length: boardRows}, () => Array(boardCols).fill(null));
+  window.chBBoard_target = targetCells;
+  renderBoard('chBBoard', window.chBBoard_state);
+
+  const pieces = ['I','O','L','L2','S','T'].map((type, i) => {
+    const cells = TETROMINOES[type].shapes[0];
+    const b = getPieceBounds(cells);
+    return { id: 'b_' + i, type: type, cells: cells, rows: b.rows, cols: b.cols, label: TETROMINOES[type].name };
+  });
+  buildPalette('chBPalette', pieces);
+}
+
+function resetChallengeB() {
+  if (window.chBBoard_state) {
+    const rows = window.chBBoard_state.length, cols = window.chBBoard_state[0].length;
+    window.chBBoard_state = Array.from({length: rows}, () => Array(cols).fill(null));
+    renderBoard('chBBoard', window.chBBoard_state);
+  }
+  const s = document.getElementById('chBBoard_success'); if (s) s.classList.remove('show');
+}
+
+function completeChallengeB() {
+  challengeState.completed.B = true; challengeState.unlocked.C = true;
+  document.querySelector('.challenge-tab[data-ch="B"]').classList.add('completed');
+  document.querySelector('.challenge-tab[data-ch="C"]').classList.remove('locked');
+  switchChallenge('C');
+}
+
+function renderChallengeC(panel) {
+  const boardRows = 8, boardCols = 8;
+  const targetCells = [];
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 5; c++) targetCells.push([r + 2, c + 1]);
+
+  panel.innerHTML = '<div class="challenge-header"><h3>任务C: 用四连方拼成5x4长方形</h3>' +
+    '<button class="btn-secondary" onclick="resetChallengeC()" style="font-size:12px;padding:5px 12px;">重置</button></div>' +
+    '<p class="challenge-desc">用四连方填满蓝色区域的5x4长方形。需要用5块四连方!</p>' +
+    '<div class="challenge-workspace">' +
+    '<div class="challenge-palette" id="chCPalette"></div>' +
+    '<div class="challenge-board-wrapper">' +
+    '<div class="challenge-board" id="chCBoard" style="grid-template-columns:repeat(' + boardCols + ',48px);grid-template-rows:repeat(' + boardRows + ',48px);"></div>' +
+    '</div></div>' +
+    '<div class="challenge-success" id="chCBoard_success"><h3>挑战成功!</h3><p>你用四连方拼出了5x4长方形!</p>' +
+    '<button class="btn-primary" onclick="completeChallengeC()">进入下一关</button></div>';
+
+  window.chCBoard_state = Array.from({length: boardRows}, () => Array(boardCols).fill(null));
+  window.chCBoard_target = targetCells;
+  renderBoard('chCBoard', window.chCBoard_state);
+
+  const pieces = ['I','O','L','L2','S','T'].map((type, i) => {
+    const cells = TETROMINOES[type].shapes[0];
+    const b = getPieceBounds(cells);
+    return { id: 'c_' + i, type: type, cells: cells, rows: b.rows, cols: b.cols, label: TETROMINOES[type].name };
+  });
+  buildPalette('chCPalette', pieces);
+}
+
+function resetChallengeC() {
+  if (window.chCBoard_state) {
+    const rows = window.chCBoard_state.length, cols = window.chCBoard_state[0].length;
+    window.chCBoard_state = Array.from({length: rows}, () => Array(cols).fill(null));
+    renderBoard('chCBoard', window.chCBoard_state);
+  }
+  const s = document.getElementById('chCBoard_success'); if (s) s.classList.remove('show');
+}
+
+function completeChallengeC() {
+  challengeState.completed.C = true; challengeState.unlocked.D = true;
+  document.querySelector('.challenge-tab[data-ch="C"]').classList.add('completed');
+  document.querySelector('.challenge-tab[data-ch="D"]').classList.remove('locked');
+  switchChallenge('D');
+}
+
+const TARGET_SHAPES = {
+  cross: { rows: 8, cols: 8, cells: [[0,2],[1,2],[2,0],[2,1],[2,2],[2,3],[2,4],[3,2],[4,2]] },
+  stairs: { rows: 8, cols: 8, cells: [[0,0],[1,0],[1,1],[2,1],[2,2],[3,2],[3,3]] },
+  arrow: { rows: 8, cols: 8, cells: [[0,2],[1,2],[2,0],[2,1],[2,2],[2,3],[2,4],[3,1],[3,3],[4,1],[4,3]] },
+  free: { rows: 8, cols: 8, cells: Array.from({length: 64}, (_, i) => [Math.floor(i/8), i%8]) }
+};
+
+function renderChallengeD(panel) {
+  panel.innerHTML = '<div class="challenge-header"><h3>任务D: 自由创作</h3></div>' +
+    '<p class="challenge-desc">选择目标形状，发挥想象力拼出来吧!</p>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">' +
+    '<button class="btn-secondary ch-shape-btn" onclick="loadShapeTarget(\'cross\')" style="font-size:12px;padding:5px 12px;">十字形</button>' +
+    '<button class="btn-secondary ch-shape-btn" onclick="loadShapeTarget(\'stairs\')" style="font-size:12px;padding:5px 12px;">阶梯形</button>' +
+    '<button class="btn-secondary ch-shape-btn" onclick="loadShapeTarget(\'arrow\')" style="font-size:12px;padding:5px 12px;">箭头形</button>' +
+    '<button class="btn-secondary ch-shape-btn" onclick="loadShapeTarget(\'free\')" style="font-size:12px;padding:5px 12px;">自由模式</button>' +
+    '</div>' +
+    '<div class="challenge-workspace">' +
+    '<div class="challenge-palette" id="chDPalette"></div>' +
+    '<div class="challenge-board-wrapper">' +
+    '<div class="challenge-board" id="chDBoard" style="grid-template-columns:repeat(8,48px);grid-template-rows:repeat(8,48px);"></div>' +
+    '</div></div>';
+
+  window.chDBoard_state = Array.from({length: 8}, () => Array(8).fill(null));
+  window.chDBoard_target = TARGET_SHAPES.cross.cells;
+  renderBoard('chDBoard', window.chDBoard_state);
+
+  const pieces = ['I','O','L','L2','S','T'].map((type, i) => {
+    const cells = TETROMINOES[type].shapes[0];
+    const b = getPieceBounds(cells);
+    return { id: 'd_' + i, type: type, cells: cells, rows: b.rows, cols: b.cols, label: TETROMINOES[type].name };
+  });
+  buildPalette('chDPalette', pieces);
+  loadShapeTarget('cross');
+}
+
+function loadShapeTarget(name) {
+  const shape = TARGET_SHAPES[name];
+  window.chDBoard_state = Array.from({length: 8}, () => Array(8).fill(null));
+  window.chDBoard_target = shape.cells;
+  renderBoard('chDBoard', window.chDBoard_state);
+  // Highlight button
+  document.querySelectorAll('.ch-shape-btn').forEach(b => b.classList.remove('active'));
+}
+
+/* ========================================
+   SUMMARY MODULE
+   ======================================== */
+function initSummary(){
+  const review=document.getElementById('summaryReview');
+  const questions=[
+    {q:'四连方一定由4个正方形组成，对吗?',answer:true,explain:'对的! 四连方就是由4个同样大小的正方形通过边与边重合组成的图形。'},
+    {q:'两个正方形仅角相接也能算四连方，对吗?',answer:false,explain:'不对! 四连方要求正方形之间边和边完全重合，不能只是角相接。'},
+    {q:'四连方一共有5种不同的形状，对吗?',answer:true,explain:'对的! 四连方共有5种形状: I型、O型、L型、S型和T型。'},
+    {q:'旋转后的形状算新的四连方吗?',answer:false,explain:'不算! 旋转或翻转后形状相同的四连方，还是同一种。'}
+  ];
+  questions.forEach((q,i)=>{
+    const card=document.createElement('div'); card.className='review-card'; card.id='review-'+i;
+    card.innerHTML=`
+      <div class="review-icon waiting" id="reviewIcon${i}">?</div>
+      <div class="review-text">${q.q}</div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn-secondary" style="padding:5px 14px;font-size:12px;" onclick="answerReview(${i},true)">对</button>
+        <button class="btn-secondary" style="padding:5px 14px;font-size:12px;" onclick="answerReview(${i},false)">不对</button>
+      </div>
+      <div class="review-explain" id="reviewExplain${i}">${q.explain}</div>`;
+    review.appendChild(card);
+  });
+}
+
+function answerReview(idx,userAnswer){
+  const card=document.getElementById('review-'+idx);
+  const icon=document.getElementById('reviewIcon'+idx);
+  const answers=[
+    {answer:true,explain:'对的! 四连方就是由4个同样大小的正方形通过边与边重合组成的图形。'},
+    {answer:false,explain:'不对! 四连方要求正方形之间边和边完全重合，不能只是角相接。'},
+    {answer:true,explain:'对的! 四连方共有5种形状: I型、O型、L型、S型和T型。'},
+    {answer:false,explain:'不算! 旋转或翻转后形状相同的四连方，还是同一种。'}
+  ];
+  const q=answers[idx]; const correct=userAnswer===q.answer;
+  card.classList.add('show-answer');
+  icon.className='review-icon '+(correct?'correct-icon':'wrong-icon');
+  icon.textContent=correct?'V':'X';
+  icon.style.color=correct?'var(--green-success)':'var(--red-error)'; icon.style.fontWeight='bold';
+  document.getElementById('reviewExplain'+idx).textContent=(correct?'回答正确! ':'再想想... ')+q.explain;
+  document.getElementById('reviewExplain'+idx).style.color=correct?'var(--green-success)':'var(--red-error)';
+}
+
+function rateStar(v){
+  document.querySelectorAll('.star').forEach(s=>s.classList.toggle('active',parseInt(s.dataset.v)<=v));
+  document.getElementById('starText').textContent=['','还要多练习哦','继续加油!','已经不错了!','掌握得很好!','太厉害了!满分!'][v];
+}
+
+/* ========================================
+   INIT
+   ======================================== */
+document.addEventListener('DOMContentLoaded', () => {
+  initExplore();
+  initCards();
+  initChallenge();
+  initSummary();
+});
+</script>
+
+</body>
+</html>
